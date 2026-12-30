@@ -17,6 +17,7 @@ export default [
         fetch: "readonly",
         setTimeout: "readonly",
         URL: "readonly",
+        AbortSignal: "readonly",
         process: "readonly",
       },
     },
