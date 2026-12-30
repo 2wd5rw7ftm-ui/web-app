@@ -1,0 +1,8 @@
+{
+  "links": [
+    { "name": "GitHub", "url": "https://github.com" },
+    { "name": "GitHub Actions 文档", "url": "https://docs.github.com/actions" },
+    { "name": "GitHub Pages 文档", "url": "https://docs.github.com/pages" },
+    { "name": "Node.js 文档", "url": "https://nodejs.org/en/docs" }
+  ]
+}
