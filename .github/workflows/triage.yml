@@ -1,0 +1,88 @@
+name: Issue and PR triage
+
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  triage:
+    name: 自动打标签并欢迎
+    runs-on: ubuntu-latest
+    steps:
+      - name: 根据标题分类
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const rules = [
+              {
+                label: "bug",
+                color: "d73a4a",
+                keywords: ["bug", "错误", "报错", "崩溃", "异常", "修复", "fix"],
+              },
+              {
+                label: "feature",
+                color: "a2eeef",
+                keywords: ["feature", "需求", "功能", "建议", "支持", "enhancement"],
+              },
+              {
+                label: "docs",
+                color: "0075ca",
+                keywords: ["doc", "docs", "文档", "readme", "说明"],
+              },
+            ];
+
+            const payload = context.payload.issue ?? context.payload.pull_request;
+            const title = (payload.title || "").toLowerCase();
+            const matched = rules.filter((rule) =>
+              rule.keywords.some((keyword) => title.includes(keyword)),
+            );
+
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+
+            for (const rule of matched) {
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name: rule.label });
+              } catch (error) {
+                if (error.status !== 404) {
+                  core.warning(`查询标签 ${rule.label} 失败：${error.message}`);
+                  continue;
+                }
+                await github.rest.issues.createLabel({
+                  owner,
+                  repo,
+                  name: rule.label,
+                  color: rule.color,
+                });
+              }
+            }
+
+            if (matched.length > 0) {
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number: context.issue.number,
+                labels: matched.map((rule) => rule.label),
+              });
+            } else {
+              core.info("标题未命中任何关键词，跳过打标签。");
+            }
+
+            const isPullRequest = Boolean(context.payload.pull_request);
+            const body = isPullRequest
+              ? "感谢提交 PR！CI 会自动运行 lint 与单元测试，通过后维护者会尽快 Review。"
+              : "感谢反馈！已自动分类，维护者会尽快跟进。补充复现步骤和环境信息能加快处理。";
+
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number: context.issue.number,
+              body,
+            });
